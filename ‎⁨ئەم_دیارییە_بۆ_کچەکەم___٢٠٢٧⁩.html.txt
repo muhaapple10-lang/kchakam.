@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ئەم دیارییە بۆ کچەکەم — ٢٠٢٧</title>
+  <!-- Google Fonts: Amiri, Noto Naskh Arabic, Vazirmatn -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@500;700&family=Vazirmatn:wght@300;400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --night-0: #030714;
+      --night-1: #091630;
+      --night-2: #122852;
+      --gold: #f0c975;
+      --gold-hi: #fff4d2;
+      --gold-lo: #9c6c19;
+      --ink: #f4f8ff;
+      --glass: rgba(9, 22, 48, 0.8);
+      --line: rgba(240, 201, 117, 0.34);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Vazirmatn", "Noto Naskh Arabic", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(240, 201, 117, 0.16), transparent 52%),
+        radial-gradient(circle at 15% 85%, rgba(30, 80, 160, 0.35), transparent 50%),
+        linear-gradient(165deg, var(--night-0), var(--night-1) 52%, var(--night-2));
+      overflow-x: hidden;
+    }
+
+    canvas#sky {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    .stage {
+      width: min(860px, 100%);
+    }
+
+    .card {
+      display: none;
+      border-radius: 30px;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 30px 85px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 244, 210, 0.2);
+      padding: 34px 26px;
+    }
+
+    .card.active {
+      display: block;
+      animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .center {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(240, 201, 117, 0.1);
+      color: var(--gold-hi);
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    h1, h2 {
+      font-family: "Noto Naskh Arabic", serif;
+      background: linear-gradient(120deg, #ffffff, var(--gold-hi) 50%, var(--gold));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    h1 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); }
+    h2 { font-size: clamp(1.45rem, 3.2vw, 2.05rem); }
+
+    p.lead {
+      max-width: 68ch;
+      line-height: 2.1;
+      color: rgba(244, 248, 255, 0.92);
+      margin-bottom: 14px;
+    }
+
+    /* Lock Mini-Game */
+    .lock-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(76px, 112px));
+      gap: 12px;
+      margin: 18px auto 12px;
+      justify-content: center;
+    }
+
+    .tile {
+      height: 92px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), rgba(3, 7, 20, 0.72));
+      color: var(--gold-hi);
+      font-size: 1.55rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tile:hover { transform: translateY(-3px); border-color: var(--gold-hi); }
+    .tile.found {
+      background: linear-gradient(135deg, var(--gold-hi), var(--gold));
+      color: #091630;
+      border-color: transparent;
+      box-shadow: 0 0 24px rgba(240, 201, 117, 0.45);
+    }
+    .tile.miss { opacity: 0.42; }
+    .lock-status { color: var(--gold-hi); font-size: 0.98rem; min-height: 30px; margin-top: 6px; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 15px;
+      padding: 12px 24px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      color: #071124;
+      background: linear-gradient(135deg, var(--gold-hi), var(--gold) 60%, var(--gold-lo));
+      box-shadow: 0 12px 28px rgba(240, 201, 117, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(240, 201, 117, 0.38); }
+    .btn.ghost {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    .btn:disabled { opacity: 0.35; pointer-events: none; }
+
+    /* Proposal */
+    .ask-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 14px;
+      min-height: 76px;
+      align-items: center;
+      position: relative;
+    }
+    .tease { min-height: 34px; color: var(--gold-hi); margin-top: 10px; line-height: 1.8; }
+
+    /* Main Card HUD */
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tab {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .tab.active { background: var(--gold); color: #071124; font-weight: 700; }
+
+    .pane { display: none; animation: rise 0.45s ease both; }
+    .pane.active { display: block; }
+
+    /* Tab 1: Dates */
+    .dates {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .dcard {
+      padding: 20px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+    .dval { font-size: 1.7rem; font-weight: 800; color: var(--gold-hi); margin: 8px 0; }
+    .units { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+    .unit {
+      min-width: 60px;
+      padding: 7px 6px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(240, 201, 117, 0.22);
+    }
+    .unit strong { display: block; color: var(--gold-hi); }
+    .unit span { font-size: 0.74rem; opacity: 0.78; }
+
+    /* Tab 2: 6 Long Letter Cards */
+    .letters-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .letter-card {
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .letter-card.open {
+      border-color: var(--gold-hi);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      background: rgba(240, 201, 117, 0.06);
+    }
+
+    .letter-head {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: right;
+    }
+
+    .letter-seal {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(240, 201, 117, 0.14);
+      border: 1px solid var(--line);
+      color: var(--gold-hi);
+      font-size: 0.95rem;
+      flex-shrink: 0;
+      transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+    }
+
+    .letter-card.open .letter-seal {
+      background: var(--gold);
+      color: #071124;
+      transform: scale(1.06);
+    }
+
+    .letter-body {
+      display: none;
+      padding: 16px 22px 20px;
+      border-top: 1px dashed rgba(240, 201, 117, 0.24);
+      line-height: 2.15;
+      color: rgba(244, 248, 255, 0.94);
+      font-size: 0.98rem;
+    }
+
+    .letter-card.open .letter-body {
+      display: block;
+      animation: rise 0.35s ease both;
+    }
+
+    /* Tab 3: Poem / چرپەی دڵ */
+    .poem-box {
+      padding: 28px 22px;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      border-right: 4px solid var(--gold);
+      background: linear-gradient(160deg, rgba(240, 201, 117, 0.1), rgba(9, 22, 48, 0.65));
+      font-family: "Amiri", "Noto Naskh Arabic", serif;
+      font-size: clamp(1.2rem, 2.8vw, 1.52rem);
+      line-height: 2.45;
+      color: var(--gold-hi);
+      text-align: center;
+    }
+
+    .poem-line { margin-bottom: 14px; }
+    .poem-line:last-child { margin-bottom: 0; }
+
+    /* Paired 2-line stanza spacing for the poem */
+    .poem-stanza {
+      padding-bottom: 24px;
+      margin-bottom: 24px;
+      border-bottom: 1px dashed rgba(240, 201, 117, 0.25);
+    }
+    .poem-stanza:last-child {
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-bottom: none;
+    }
+    .poem-stanza .poem-line { margin-bottom: 8px; }
+    .poem-stanza .poem-line:last-child { margin-bottom: 0; }
+
+    /* Tab 4: 2027 Finale Letter */
+    .finale-letter {
+      padding: 26px 24px;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      border-right: 4px solid var(--gold);
+      background: rgba(255, 255, 255, 0.03);
+      line-height: 2.22;
+      font-size: 1.03rem;
+      color: rgba(244, 248, 255, 0.95);
+      margin-bottom: 20px;
+    }
+
+    .finale-letter p { margin-bottom: 14px; }
+    .finale-letter p:last-child { margin-bottom: 0; color: var(--gold-hi); font-weight: 700; }
+
+    /* Footer */
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 26px 18px; border-radius: 24px; }
+      .lock-grid { grid-template-columns: repeat(3, 1fr); }
+      .tile { height: 78px; }
+      .foot .btn { padding: 10px 16px; font-size: 0.88rem; }
+      .finale-letter { padding: 20px 16px; font-size: 0.97rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+
+  <main class="wrap">
+    <div class="stage">
+
+      <!-- 1. Lock Mini-Game -->
+      <section class="card active center" id="sLock">
+        <div class="badge">✦ قفڵی یاریی ٢٠٢٧ ✦</div>
+        <h1>ئەم دیارییە بۆ کچەکەم</h1>
+        <p class="lead">٣ دڵی زێڕین لەناو خانەکاندا بدۆزەرەوە تا قفڵی شەوی ٢٠٢٧ بکرێتەوە.</p>
+        <div class="lock-grid" id="lockGrid"></div>
+        <div class="lock-status" id="lockStatus">دۆزراوە: ٠ لە ٣</div>
+      </section>
+
+      <!-- 2. Proposal Screen -->
+      <section class="card center" id="sAsk">
+        <div class="badge">✦ پرسیاری شەوی نوێ ✦</div>
+        <h2>ئامادەیت لەگەڵم بێیتە ٢٠٢٧؟</h2>
+        <p class="lead">گوڵ مامە، خۆشمدەوێی؛ پێش ئەوەی بەشەکانی دیارییەکە بکەینەوە، بەڵێن دەدەیت لەگەڵمدا بیت؟</p>
+        <div class="ask-actions">
+          <button class="btn" id="yesBtn" type="button">بەڵێ، لەگەڵتم ♥</button>
+          <button class="btn ghost" id="noBtn" type="button">نەخێر</button>
+        </div>
+        <div class="tease" id="tease"></div>
+      </section>
+
+      <!-- 3. Main Step-by-Step Card -->
+      <section class="card" id="sMain">
+        <div class="hud">
+          <div class="tabs" id="tabs"></div>
+          <button class="btn ghost" id="audioBtn" type="button" style="padding:7px 14px;font-size:0.84rem;">موزیک: چالاک</button>
+        </div>
+
+        <!-- Tab 1: Dates -->
+        <div class="pane active" data-p="0">
+          <h2>دوو بەرواری زێڕین</h2>
+          <p class="lead">دوو ڕۆژی نەگۆڕ کە چیرۆکەکەمانیان پێکەوە بەستەوە.</p>
+          <div class="dates">
+            <div class="dcard">
+              <div class="badge">یەکەم ناسین</div>
+              <div class="dval">١٧ / ١٢ / ٢٠٢٥</div>
+              <div class="units" id="cMeet"></div>
+            </div>
+            <div class="dcard">
+              <div class="badge">بوون بە خۆشەویست</div>
+              <div class="dval">٤ / ٤ / ٢٠٢٦</div>
+              <div class="units" id="cLove"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 6 Expandable Romantic Letters -->
+        <div class="pane" data-p="1">
+          <h2>٦ نامەی درێژ بۆ گوڵ مامە</h2>
+          <p class="lead">کلیک لەسەر هەر کارتێک بکە تا نامەکەی ناوەوە بە تەواوی بکرێتەوە.</p>
+          <div class="letters-stack" id="lettersStack"></div>
+        </div>
+
+        <!-- Tab 3: Heart Melody Poem -->
+        <div class="pane" data-p="2">
+          <div class="center">
+            <div class="badge">✦ ئاوازی دڵم بۆ کچەکەم ✦</div>
+            <h2>ئاوازی دڵم</h2>
+          </div>
+          <div class="poem-box">
+            <div class="poem-stanza">
+              <div class="poem-line">ئەی گوڵەکەیی نێو ڕوحی من، تۆی ڕوناکی شەوی تاریک</div>
+              <div class="poem-line">ناوت هەمیشە لەنێو دڵمە، تا مردنم مەیلی تۆمە</div>
+            </div>
+            <div class="poem-stanza">
+              <div class="poem-line">لەحەڤدەی دوانزە ناسیمیت، ژینم ئارام بوو بەدیدەنت</div>
+              <div class="poem-line">لە چواری چوار بویتە یارم، ئە‌وەل یاری و کۆتا یارم</div>
+            </div>
+            <div class="poem-stanza">
+              <div class="poem-line">پێکەوە بۆ ساڵی نوێ ئەرۆین، من تامردن هەر تۆم دەوێت</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: 2027 Congratulatory Letter & Finale -->
+        <div class="pane" data-p="3">
+          <div class="center">
+            <div class="badge">✦ پیرۆزبایی و بەڵێننامەی ٢٠٢٧ ✦</div>
+            <h2>پیرۆز بێت ٢٠٢٧</h2>
+          </div>
+          <div class="finale-letter">
+            <p>کچەکەم، گوڵ مامە، خۆشمدەوێی؛ بە بۆنەی هاتنی ساڵی نوێی ٢٠٢٧ـەوە لە ناخی دڵمەوە پیرۆزت بێت. ئەم ساڵە با ببێتە سەرەتایەک بۆ هەموو ئەو ڕۆژە خۆشانەی کە هێشتا لە پێشمانن و چاوەڕێی هاتنیانین.</p>
+            <p>لە ١٧/١٢/٢٠٢٥ـەوە تا ٤/٤/٢٠٢٦ و تا ئەم شەو، هەر ساتێک کە لەگەڵ تۆدا ژیاوم، سەلماندوویەتی کە تۆ تەنیا خۆشەویستێک نیت، بەڵکو ئارامیی ڕۆح و مانای ڕۆژەکانی منیت. لە دووریشەوە هەر بە هەمان هێز و وەفاداری لەگەڵت دەمێنمەوە.</p>
+            <p>بەڵێن دەدەم لە هەموو ڕۆژەکانی ٢٠٢٧ـدا، لە خۆشی و تاقیکردنەوەکاندا، گوێگر، پاڵپشت، و پارێزەری دڵت بم تا ئەو ڕۆژەی بە دیداری یەکتری شاد دەبین. هەموو ساڵێک و تۆ شکۆی من بیت.</p>
+          </div>
+          <div class="center">
+            <button class="btn" id="fireBtn" type="button">تەقاندنی یارییە ئاگرینەکانی ٢٠٢٧ ✨</button>
+          </div>
+        </div>
+
+        <div class="foot">
+          <button class="btn ghost" id="prevBtn" type="button">پێشوو</button>
+          <span id="counter" style="color:var(--gold-hi);font-size:0.86rem;">بەشی ١ لە ٤</span>
+          <button class="btn" id="nextBtn" type="button">بەشی داهاتوو</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    // Web Audio API soft chime synth pad
+    let actx = null;
+    let soundOn = true;
+    let mTimer = null;
+
+    function tone(freq, dur = 1.4, vol = 0.03) {
+      if (!soundOn) return;
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === "suspended") actx.resume();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = "sine";
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(vol, actx.currentTime + 0.09);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+        o.connect(g);
+        g.connect(actx.destination);
+        o.start();
+        o.stop(actx.currentTime + dur + 0.05);
+      } catch (e) {
+        // Ignore audio errors if blocked
+      }
+    }
+
+    function startMusic() {
+      const notes = [261.63, 329.63, 392.0, 493.88, 440.0, 392.0];
+      let i = 0;
+      clearInterval(mTimer);
+      mTimer = setInterval(() => tone(notes[i++ % notes.length], 1.8, 0.026), 980);
+    }
+
+    document.getElementById("audioBtn").onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "موزیک: چالاک" : "موزیک: بێدەنگ";
+    };
+
+    const kuDigits = ["٠", "١", "٢", "٣", "٤"];
+
+    // 1. Lock Mini-Game (winning tiles: 1, 4, 7)
+    const winning = new Set([1, 4, 7]);
+    let found = 0;
+    const grid = document.getElementById("lockGrid");
+    const lockStatus = document.getElementById("lockStatus");
+
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tile";
+      b.textContent = "✦";
+      b.onclick = () => {
+        if (b.dataset.done) return;
+        b.dataset.done = "1";
+        if (winning.has(i)) {
+          b.classList.add("found");
+          b.textContent = "♥";
+          found++;
+          tone(587.33, 0.45, 0.035);
+          burst(innerWidth * 0.5, innerHeight * 0.45, 38);
+          lockStatus.textContent = `دۆزراوە: ${kuDigits[found]} لە ٣`;
+          if (found === 3) {
+            startMusic();
+            setTimeout(() => showCard("sAsk"), 520);
+          }
+        } else {
+          b.classList.add("miss");
+          b.textContent = "·";
+          tone(240, 0.22, 0.025);
+        }
+      };
+      grid.appendChild(b);
+    }
+
+    function showCard(id) {
+      document.querySelectorAll(".card").forEach((c) => c.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    // 2. Proposal Screen
+    const noBtn = document.getElementById("noBtn");
+    const teases = [
+      "تکایە بەڵێ دابگرە گوڵ مامە، خۆشمدەوێی؛ ئەم ٢٠٢٧ـە بێ تۆ تامێکی نییە!",
+      "دوگمەی نەخێر ڕادەکات؛ بەڵێکە هەڵبژێرە کچەکەم.",
+      "هەرچەندە دووبارەی بکەیتەوە، من هەر دەتبەمە ٢٠٢٧."
+    ];
+    let tIdx = 0;
+
+    noBtn.onclick = () => {
+      document.getElementById("tease").textContent = teases[tIdx++ % teases.length];
+      noBtn.style.transform = `translate(${(Math.random() - 0.5) * 140}px, ${(Math.random() - 0.5) * 50}px) scale(${Math.max(0.65, 1 - tIdx * 0.08)})`;
+      tone(210, 0.25, 0.03);
+    };
+
+    document.getElementById("yesBtn").onclick = () => {
+      burst(innerWidth * 0.5, innerHeight * 0.35, 110);
+      tone(523.25, 1.0, 0.045);
+      showCard("sMain");
+    };
+
+    // 3. Six Expandable Romantic Letters
+    const LETTERS = [
+      {
+        title: "١. ئارامی و پەناگە",
+        body: "لە ناو هەموو جەنجاڵی و ماندووبوونی ڕۆژانەدا، یەکەم شت کە دڵم هێور دەکاتەوە هەر ناوی تۆیە. کاتێک پەیامێکت دەبینم یان دەنگی بیرکردنت دێت، هەست دەکەم قورساییی سەر شانم کەم دەبێتەوە و دێمەوە سەر هێڵی ئارامی."
+      },
+      {
+        title: "٢. نیگا و چاوەکانت",
+        body: "هەرچەندە وشە زۆر بێت، هێشتا هیچ شتێک وەک ئەو هەستە نییە کە لە نیگای تۆدا تێیدەگەم. تۆ بە بێ ئەوەی زۆر بڵێیت، دەزانیت چۆن دڵم ببووژێنیتەوە و چۆن ڕۆژێکی سادە بکەیتە یادگارییەکی نەگۆڕ."
+      },
+      {
+        title: "٣. پێکەنین و ڕووناکی",
+        body: "پێکەنینەکەت یەکێکە لە جوانترین شتەکانی ساڵی ٢٠٢٦ بۆ من. تەنانەت لەو ڕۆژانەی خۆم زۆر ماندوو بووم، بیستنی خۆشیی تۆ وام لێ دەکات دووبارە هیوا و وزەم بۆ بگەڕێتەوە."
+      },
+      {
+        title: "٤. دووری و چاوەڕوانی",
+        body: "هەرچەندە تا ئێستا لە نزیکەوە یەکترمان نەبینیوە، بەڵام دووری نەیتوانیوە دڵەکانمان لە یەکتر دوور بخاتەوە. ئەم چاوەڕوانییە بۆ من بێمانا نییە؛ هەر ڕۆژێک کە تێدەپەڕێت، زیاتر لەوە دڵنیا دەبمەوە کە یەکەم دیداری ڕاستەقینەمان چەند تایبەت و بەنرخ دەبێت."
+      },
+      {
+        title: "٥. بێدەنگی و لێکتێگەیشتن",
+        body: "لە بێدەنگیشدا پێکەوەبوونمان مانای هەیە، گوڵ مامە. پێویستمان بە قسەی زۆر و نمایش نییە تا بزانین لە کوێی ژیانی یەکتریدا وەستاوین؛ تێگەیشتنەکەمان لە قووڵییەوە هاتووە."
+      },
+      {
+        title: "٦. بەڵێنی خۆشەویستی",
+        body: "لە ٢٠٢٧ و لە هەموو ساڵەکانی داهاتوودا، بەڵێن دەدەم بە ڕاستگۆیی و ڕێزەوە پارێزەری چاو و دڵت بم. کچەکەم، هەموو کاتێک بە شێوەیەک خۆشمدەوێیت کە نە کات بیسڕێتەوە و نە دووری کەمیشی بکاتەوە."
+      }
+    ];
+
+    const stackEl = document.getElementById("lettersStack");
+    LETTERS.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.className = "letter-card";
+      card.innerHTML = `
+        <button class="letter-head" type="button" aria-expanded="false">
+          <span>${item.title}</span>
+          <span class="letter-seal">♥</span>
+        </button>
+        <div class="letter-body">${item.body}</div>
+      `;
+      const btn = card.querySelector(".letter-head");
+      btn.onclick = () => {
+        const isOpen = card.classList.toggle("open");
+        btn.setAttribute("aria-expanded", String(isOpen));
+        tone(440 + idx * 25, 0.35, 0.025);
+      };
+      stackEl.appendChild(card);
+    });
+
+    // 4. Tabs Navigation
+    const labels = ["بەروارەکان", "٦ نامە", "ئاوازی دڵم", "٢٠٢٧"];
+    const tabs = document.getElementById("tabs");
+    const panes = [...document.querySelectorAll(".pane")];
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const counter = document.getElementById("counter");
+    let p = 0;
+
+    labels.forEach((l, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tab" + (i === 0 ? " active" : "");
+      b.textContent = l;
+      b.onclick = () => go(i);
+      tabs.appendChild(b);
+    });
+
+    function go(i) {
+      p = Math.max(0, Math.min(panes.length - 1, i));
+      panes.forEach((el, k) => el.classList.toggle("active", k === p));
+      [...tabs.children].forEach((el, k) => el.classList.toggle("active", k === p));
+      prevBtn.disabled = p === 0;
+      nextBtn.disabled = p === panes.length - 1;
+      counter.textContent = `بەشی ${kuDigits[p + 1]} لە ٤`;
+    }
+
+    prevBtn.onclick = () => go(p - 1);
+    nextBtn.onclick = () => go(p + 1);
+    go(0);
+
+    // 5. Live Ticking Date Counters
+    const m0 = new Date("2025-12-17T00:00:00").getTime();
+    const l0 = new Date("2026-04-04T00:00:00").getTime();
+
+    function paint(id, from) {
+      const s = Math.max(0, Math.floor((Date.now() - from) / 1000));
+      document.getElementById(id).innerHTML = `
+        <div class="unit"><strong>${Math.floor(s / 86400)}</strong><span>ڕۆژ</span></div>
+        <div class="unit"><strong>${Math.floor((s % 86400) / 3600)}</strong><span>کاتژمێر</span></div>
+        <div class="unit"><strong>${Math.floor((s % 3600) / 60)}</strong><span>خولەک</span></div>
+        <div class="unit"><strong>${s % 60}</strong><span>چرکە</span></div>`;
+    }
+
+    setInterval(() => {
+      paint("cMeet", m0);
+      paint("cLove", l0);
+    }, 1000);
+    paint("cMeet", m0);
+    paint("cLove", l0);
+
+    // 6. Canvas: Falling Snow & Golden Fireworks
+    const c = document.getElementById("sky");
+    const ctx = c.getContext("2d");
+    let snow = [];
+    let sparks = [];
+
+    function fit() {
+      c.width = innerWidth;
+      c.height = innerHeight;
+    }
+    fit();
+    addEventListener("resize", fit);
+
+    for (let i = 0; i < 85; i++) {
+      snow.push({
+        x: Math.random() * innerWidth,
+        y: Math.random() * innerHeight,
+        r: 0.9 + Math.random() * 2.1,
+        vy: 0.4 + Math.random() * 1.1,
+        a: 0.25 + Math.random() * 0.5
+      });
+    }
+
+    function burst(x, y, n = 80) {
+      const pal = ["#fff4d2", "#f0c975", "#7dd3fc", "#ffffff"];
+      for (let i = 0; i < n; i++) {
+        const a = (Math.PI * 2 * i) / n + Math.random() * 0.14;
+        const sp = 1.6 + Math.random() * 5.4;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 1,
+          r: 2 + Math.random() * 2.2,
+          col: pal[i % pal.length]
+        });
+      }
+    }
+
+    function frame() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (const s of snow) {
+        s.y += s.vy;
+        if (s.y > c.height + 10) {
+          s.y = -10;
+          s.x = Math.random() * c.width;
+        }
+        ctx.globalAlpha = s.a;
+        ctx.fillStyle = "#e0f2fe";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      sparks = sparks.filter((s) => s.life > 0.02);
+      for (const s of sparks) {
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.045;
+        s.life *= 0.964;
+        ctx.globalAlpha = s.life;
+        ctx.fillStyle = s.col;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    }
+
+    window.onload = function () {
+      frame();
+    };
+
+    document.getElementById("fireBtn").onclick = () => {
+      burst(innerWidth * 0.25, innerHeight * 0.3, 85);
+      burst(innerWidth * 0.75, innerHeight * 0.32, 85);
+      burst(innerWidth * 0.5, innerHeight * 0.22, 115);
+      tone(587.33, 1.1, 0.045);
+    };
+  </script>
+</body>
+</html>
